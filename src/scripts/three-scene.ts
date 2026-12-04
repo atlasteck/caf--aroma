@@ -53,7 +53,7 @@ if (canvas && stage) {
     const quality = isMobile ? 'medium' : isLowPower ? 'medium' : 'high';
 
     try {
-      const { destroy } = createScene({ canvas, quality });
+      const { destroy } = createScene({ canvas, quality, reducedMotion: prefersReducedMotion });
 
       // The scene owns the stage now — make sure the fallback stays out of the way
       if (fallback) fallback.hidden = true;
