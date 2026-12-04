@@ -1,0 +1,122 @@
+---
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="shell">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <img src="/logo-cafe-aroma.png" alt="" width="72" height="72" class="footer-mark" />
+        <p class="footer-tag display">Café Aroma</p>
+        <p class="muted footer-copy">Café artesanal torrado na casa, servido sem pressa.</p>
+      </div>
+
+      <div class="footer-links">
+        <div class="footer-col">
+          <h3 class="footer-title">A casa</h3>
+          <a href="#cardapio">Cardápio</a>
+          <a href="#sobre">Como torramos</a>
+          <a href="#contato">Onde estamos</a>
+        </div>
+
+        <div class="footer-col">
+          <h3 class="footer-title">Fale com a gente</h3>
+          <a href="https://instagram.com/cafearoma" target="_blank" rel="noopener">Instagram</a>
+          <a href="https://wa.me/5511999999999" target="_blank" rel="noopener">WhatsApp</a>
+          <a href="mailto:oi@cafearoma.com.br">oi@cafearoma.com.br</a>
+        </div>
+      </div>
+    </div>
+
+    <hr class="rule" />
+
+    <div class="footer-bottom">
+      <p class="subtle footer-fine">
+        © {year} Café Aroma · Rua das Laranjeiras, 214 · São Paulo, SP
+      </p>
+      <p class="subtle footer-fine">Site construído com Astro e Three.js</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s8);
+    padding-bottom: var(--s7);
+  }
+
+  .footer-brand {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    align-items: flex-start;
+  }
+
+  .footer-mark {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+  }
+
+  .footer-tag {
+    font-size: 2rem;
+    line-height: 1;
+  }
+
+  .footer-copy {
+    font-size: var(--fs-sm);
+    max-width: 30ch;
+  }
+
+  .footer-links {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--s6);
+  }
+
+  .footer-col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+  }
+
+  .footer-title {
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+    margin-bottom: var(--s2);
+  }
+
+  .footer-col a {
+    font-size: var(--fs-sm);
+    color: var(--color-fg-muted);
+    width: fit-content;
+  }
+
+  .footer-col a:hover {
+    color: var(--color-accent);
+  }
+
+  .footer-bottom {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--s3);
+    padding-top: var(--s5);
+  }
+
+  .footer-fine {
+    font-size: var(--fs-xs);
+  }
+
+  @media (max-width: 720px) {
+    .footer-top {
+      grid-template-columns: 1fr;
+      gap: var(--s6);
+    }
+  }
+</style>

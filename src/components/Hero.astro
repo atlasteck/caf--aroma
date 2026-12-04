@@ -1,0 +1,187 @@
+---
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="shell hero-grid">
+    <!-- Copy -->
+    <div class="hero-copy">
+      <p class="eyebrow" data-reveal>Café artesanal desde 2014</p>
+
+      <h1 id="hero-title" class="display display-hero hero-title" data-reveal="1">
+        Café que desce<br />
+        <span class="accent">como uma chuva</span><br />
+        lenta de torra
+      </h1>
+
+      <p class="lead hero-lead" data-reveal="2">
+        Escolhemos os grãos, torramos toda semana e moemos na hora do pedido.
+        O café chega à sua xícara sem passar por prateleira nenhuma.
+      </p>
+
+      <div class="hero-actions" data-reveal="3">
+        <a href="#cardapio" class="btn">Ver o cardápio</a>
+        <a href="#sobre" class="btn btn--outline">Como torramos</a>
+      </div>
+
+      <dl class="hero-stats" data-reveal="3">
+        <div class="stat">
+          <dt class="stat-value">11</dt>
+          <dd class="stat-label">origens em rotação</dd>
+        </div>
+        <div class="stat">
+          <dt class="stat-value">48h</dt>
+          <dd class="stat-label">entre torra e balcão</dd>
+        </div>
+        <div class="stat">
+          <dt class="stat-value">7h</dt>
+          <dd class="stat-label">aberto todo dia</dd>
+        </div>
+      </dl>
+    </div>
+
+    <!-- 3D scene -->
+    <div class="hero-stage" id="cafe-stage" data-reveal="2">
+      <canvas id="cafe-scene" aria-label="Xícara de café com café sendo despejado, em três dimensões" role="img"></canvas>
+
+      <!-- Shown only if WebGL is unavailable -->
+      <div id="cafe-fallback" class="stage-fallback" hidden>
+        <img src="/logo-cafe-aroma.png" alt="Café Aroma" class="fallback-mark" />
+        <p class="muted">Seu navegador não suporta 3D. O café continua igual.</p>
+      </div>
+
+      <p class="stage-hint subtle" aria-hidden="true">mova o cursor para girar</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import('../scripts/three-scene');
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    min-height: min(100svh, 900px);
+    display: flex;
+    align-items: center;
+    padding-block: clamp(2rem, 5vw, 4rem);
+    overflow: hidden;
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: center;
+    width: 100%;
+  }
+
+  .hero-title {
+    margin-block: var(--s5) var(--s5);
+    max-width: 14ch;
+  }
+
+  .hero-lead {
+    max-width: 44ch;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3);
+    margin-top: var(--s6);
+  }
+
+  /* ===== Stats — numbers that mean something ===== */
+  .hero-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s8);
+    margin-top: var(--s9);
+    padding-top: var(--s5);
+    border-top: 1px solid var(--color-line);
+  }
+
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    line-height: 1;
+    color: var(--color-accent);
+    margin-bottom: var(--s1);
+  }
+
+  .stat-label {
+    font-size: var(--fs-xs);
+    color: var(--color-fg-muted);
+    max-width: 16ch;
+  }
+
+  /* ===== 3D stage ===== */
+  .hero-stage {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    min-height: 380px;
+    border-radius: 4px;
+  }
+
+  .hero-stage canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+
+  .hero-stage canvas:active {
+    cursor: grabbing;
+  }
+
+  .stage-fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s4);
+    text-align: center;
+    padding: var(--s6);
+  }
+
+  .fallback-mark {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+  }
+
+  .stage-hint {
+    position: absolute;
+    bottom: var(--s4);
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+
+  @media (max-width: 980px) {
+    .hero-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .hero {
+      min-height: auto;
+      padding-top: var(--s8);
+    }
+
+    .hero-stage {
+      order: -1;
+      aspect-ratio: 4 / 3;
+      min-height: 320px;
+    }
+
+    .hero-title {
+      max-width: 18ch;
+    }
+  }
+</style>

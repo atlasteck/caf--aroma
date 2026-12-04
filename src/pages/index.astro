@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import Menu from '../components/Menu.astro';
+import About from '../components/About.astro';
+import Contact from '../components/Contact.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Base
+  title="Café Aroma — Café artesanal torrado na casa"
+  description="Café Aroma torra em pequenos lotes toda semana, moe na hora do pedido e serve em São Paulo. Entre para o cardápio, conheça a casa e veja onde estamos."
+>
+  <Header />
+
+  <main id="conteudo">
+    <Hero />
+    <Menu />
+    <About />
+    <Contact />
+  </main>
+
+  <Footer />
+</Base>

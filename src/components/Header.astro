@@ -1,0 +1,121 @@
+---
+const links = [
+  { href: '#cardapio', label: 'Cardápio' },
+  { href: '#sobre', label: 'A casa' },
+  { href: '#contato', label: 'Onde estamos' },
+];
+---
+
+<header class="site-header">
+  <div class="shell row between gap-5 wrap">
+    <a href="/" class="brand" aria-label="Café Aroma — página inicial">
+      <img src="/logo-cafe-aroma.png" alt="" width="46" height="46" class="brand-mark" />
+      <span class="brand-name">Café Aroma</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Navegação principal">
+      {links.map((link) => (
+        <a href={link.href} class="nav-link">{link.label}</a>
+      ))}
+      <a
+        href="https://wa.me/5511999999999"
+        target="_blank"
+        rel="noopener"
+        class="btn nav-cta"
+      >
+        Pedir no balcão
+      </a>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(32, 12, 7, 0.82);
+    backdrop-filter: blur(14px) saturate(140%);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .site-header :global(.shell) {
+    padding-block: var(--s3);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s3);
+  }
+
+  .brand-mark {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .brand-name {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+
+  .site-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--s6);
+  }
+
+  .nav-link {
+    position: relative;
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    color: var(--color-fg-muted);
+  }
+
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -5px;
+    width: 0;
+    height: 2px;
+    background: var(--color-accent);
+    transition: width var(--dur-base) var(--ease-out);
+  }
+
+  .nav-link:hover {
+    color: var(--color-fg);
+  }
+
+  .nav-link:hover::after {
+    width: 100%;
+  }
+
+  .nav-cta {
+    padding: 0.6875rem 1.25rem;
+  }
+
+  @media (max-width: 720px) {
+    .site-nav {
+      gap: var(--s4);
+    }
+
+    .nav-link {
+      display: none;
+    }
+
+    .brand-name {
+      font-size: 1.25rem;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+    }
+  }
+</style>

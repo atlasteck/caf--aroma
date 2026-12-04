@@ -1,0 +1,157 @@
+---
+const drinks = [
+  {
+    name: 'Espresso duplo',
+    desc: 'Dose curta, corpo denso, final achocolatado. O que sai da máquina às 7h.',
+    price: 'R$ 9,00',
+  },
+  {
+    name: 'Coado V60',
+    desc: 'Grão único, moagem média, 4 minutos. Para quem gosta sentir o cheiro enquanto espera.',
+    price: 'R$ 16,00',
+  },
+  {
+    name: 'Prensa francesa 350ml',
+    desc: 'Grão grosso, 8 minutos, corpo aveludado. Sirva em dois, sem pressa.',
+    price: 'R$ 22,00',
+  },
+  {
+    name: 'Cold brew de garrafa',
+    desc: '18 horas em câmara fria. Servido com bastante gelo e uma casca de laranja.',
+    price: 'R$ 18,00',
+  },
+  {
+    name: 'Latte de especiarias',
+    desc: 'Leite vaporizado, canela-do-ceilão e casca de laranja. O especial de inverno.',
+    price: 'R$ 19,00',
+  },
+  {
+    name: 'Cappuccino da casa',
+    desc: 'Espuma densa, canela ralada na hora. O clássico aqui leva um toque de bourbon.',
+    price: 'R$ 15,00',
+  },
+];
+
+const pastries = [
+  { name: 'Croissant de manteiga', desc: 'Massa folhada em 27 camadas, feita de manhã.', price: 'R$ 13,00' },
+  { name: 'Pão de queijo da vó', desc: 'Receita da família, queijo canastra, 6 unidades.', price: 'R$ 16,00' },
+  { name: 'Bolo de fubá cremoso', desc: 'Fatia generosa com erva-doce por cima.', price: 'R$ 11,00' },
+  { name: 'Torta de banana com canela', desc: 'Banana nanica caramelada, massa amanteigada.', price: 'R$ 14,00' },
+];
+
+const beans = [
+  { name: 'Cerrado Mineiro — mel e castanha', desc: 'Torra média, corpo redondo, 250g.', price: 'R$ 38,00' },
+  { name: 'Chapada de Minas — chocolate e amêndoas', desc: 'Torra média-escura, acidez cítrica, 250g.', price: 'R$ 42,00' },
+  { name: 'Colombia Huila — caramelo e maçã', desc: 'Torra clara, mais ácido, 250g.', price: 'R$ 44,00' },
+];
+---
+
+<section id="cardapio" class="section" aria-labelledby="cardapio-title">
+  <div class="shell split">
+    <!-- Sticky editorial column -->
+    <div class="sticky-col">
+      <p class="eyebrow">O que sai da nossa bancada</p>
+      <h2 id="cardapio-title" class="display display-section menu-title">Cardápio</h2>
+      <p class="lead">
+        Preços de balcão, sempre. Para viagem, o mesmo café sai pelo mesmo preço —
+        só pedimos que você leve um pote.
+      </p>
+
+      <div class="menu-note">
+        <p class="menu-note-line">Torra toda quarta-feira</p>
+        <p class="menu-note-line">Moagem feita na hora do pedido</p>
+        <p class="menu-note-line">Leite integral, aveia ou sem lactose</p>
+      </div>
+    </div>
+
+    <!-- Menu lists -->
+    <div class="menu-content">
+      <div class="menu-group">
+        <h3 class="menu-group-title">Bebidas</h3>
+        <ul class="menu-list">
+          {drinks.map((item) => (
+            <li class="menu-item">
+              <span class="menu-name">{item.name}</span>
+              <span class="menu-price">{item.price}</span>
+              <span class="menu-desc">{item.desc}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="menu-group">
+        <h3 class="menu-group-title">Da cozinha</h3>
+        <ul class="menu-list">
+          {pastries.map((item) => (
+            <li class="menu-item">
+              <span class="menu-name">{item.name}</span>
+              <span class="menu-price">{item.price}</span>
+              <span class="menu-desc">{item.desc}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="menu-group">
+        <h3 class="menu-group-title">Grãos para levar</h3>
+        <ul class="menu-list">
+          {beans.map((item) => (
+            <li class="menu-item">
+              <span class="menu-name">{item.name}</span>
+              <span class="menu-price">{item.price}</span>
+              <span class="menu-desc">{item.desc}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .menu-title {
+    margin-block: var(--s4) var(--s5);
+  }
+
+  .menu-note {
+    margin-top: var(--s6);
+    padding-top: var(--s4);
+    border-top: 1px solid var(--color-line);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+  }
+
+  .menu-note-line {
+    position: relative;
+    padding-left: var(--s5);
+    font-size: var(--fs-sm);
+    color: var(--color-fg-muted);
+  }
+
+  .menu-note-line::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 10px;
+    height: 2px;
+    background: var(--color-accent);
+  }
+
+  .menu-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s8);
+  }
+
+  .menu-group-title {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    padding-bottom: var(--s3);
+    border-bottom: 2px solid var(--color-accent);
+    margin-bottom: var(--s2);
+  }
+</style>

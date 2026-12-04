@@ -1,0 +1,176 @@
+---
+const hours = [
+  { day: 'Segunda a sexta', time: '7h às 19h' },
+  { day: 'Sábado', time: '8h às 20h' },
+  { day: 'Domingo', time: '8h às 14h' },
+];
+---
+
+<section id="contato" class="section" aria-labelledby="contato-title">
+  <div class="shell split">
+    <div class="sticky-col">
+      <p class="eyebrow">Onde estamos</p>
+      <h2 id="contato-title" class="display display-section contact-title">
+        Rua das Laranjeiras, 214
+      </h2>
+      <p class="lead">
+        Entre a padaria e o cinema, com uma porta verde que dá para a rua.
+        Tem bike na frente e ninguém corre com a xícara.
+      </p>
+
+      <div class="contact-actions">
+        <a
+          href="https://wa.me/5511999999999"
+          target="_blank"
+          rel="noopener"
+          class="btn"
+        >
+          Falar no WhatsApp
+        </a>
+        <a
+          href="https://maps.google.com/?q=Rua+das+Laranjeiras+214"
+          target="_blank"
+          rel="noopener"
+          class="btn btn--outline"
+        >
+          Abrir no mapa
+        </a>
+      </div>
+    </div>
+
+    <div class="contact-detail">
+      <div class="detail-block">
+        <h3 class="detail-title">Horários</h3>
+        <ul class="hours-list">
+          {hours.map((h) => (
+            <li class="hours-row">
+              <span class="hours-day">{h.day}</span>
+              <span class="hours-time">{h.time}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="detail-block">
+        <h3 class="detail-title">Contato</h3>
+        <ul class="contact-list">
+          <li>
+            <a href="tel:+5511999999999">(11) 99999-9999</a>
+          </li>
+          <li>
+            <a href="mailto:oi@cafearoma.com.br">oi@cafearoma.com.br</a>
+          </li>
+          <li>
+            <a href="https://instagram.com/cafearoma" target="_blank" rel="noopener">
+              @cafearoma
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="detail-block">
+        <h3 class="detail-title">Encomendas</h3>
+        <p class="muted detail-copy">
+          Para eventos acima de 20 pessoas, fale com a gente até dois dias antes.
+          A gente leva o café pronto, com a máquina se você precisar.
+        </p>
+        <a
+          href="https://wa.me/5511999999999?text=Oi%21%20Quero%20fazer%20uma%20encomenda."
+          target="_blank"
+          rel="noopener"
+          class="detail-link"
+        >
+          Pedir uma proposta
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .contact-title {
+    margin-block: var(--s4) var(--s5);
+  }
+
+  .contact-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3);
+    margin-top: var(--s6);
+  }
+
+  .contact-detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s7);
+  }
+
+  .detail-block {
+    padding-top: var(--s5);
+    border-top: 1px solid var(--color-line);
+  }
+
+  .detail-title {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    margin-bottom: var(--s4);
+    color: var(--color-accent);
+  }
+
+  .hours-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hours-row {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s4);
+    padding-block: var(--s3);
+    border-bottom: 1px solid var(--color-line);
+    font-size: var(--fs-sm);
+  }
+
+  .hours-day {
+    color: var(--color-fg-muted);
+  }
+
+  .hours-time {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .contact-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+  }
+
+  .contact-list a {
+    font-size: var(--fs-body-lg);
+    font-weight: 500;
+  }
+
+  .detail-copy {
+    font-size: var(--fs-sm);
+    max-width: 46ch;
+    margin-bottom: var(--s4);
+  }
+
+  .detail-link {
+    display: inline-block;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--color-accent);
+    border-bottom: 1px solid transparent;
+    transition: border-color var(--dur-fast) var(--ease-out);
+  }
+
+  .detail-link:hover {
+    border-color: var(--color-accent);
+  }
+</style>
