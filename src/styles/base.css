@@ -12,6 +12,12 @@
     padding: 0;
   }
 
+  /* The UA rule for [hidden] is display:none, but any author `display` beats it.
+     This keeps `hidden` authoritative for components that set their own display. */
+  [hidden] {
+    display: none !important;
+  }
+
   html {
     font-size: 16px;
     scroll-behavior: smooth;

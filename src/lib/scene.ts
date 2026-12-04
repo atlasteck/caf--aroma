@@ -7,6 +7,7 @@
    ========================================================================== */
 
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 export interface SceneOptions {
   canvas: HTMLCanvasElement;
@@ -99,17 +100,29 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
   renderer.toneMappingExposure = 1.05;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-  camera.position.set(0, 2.35, 5.4);
-  camera.lookAt(0, 0.75, 0);
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  camera.position.set(0, 2.15, 6.6);
+  camera.lookAt(0, 0.72, 0);
 
   /* ============================================================
-     LIGHTING — warm key from the amber brand, cool fill
+     ENVIRONMENT
+     A procedural room, used only as a reflection source. Without it
+     the glaze has nothing to catch and the cup reads as flat cardboard.
      ============================================================ */
-  const ambient = new THREE.AmbientLight(0x3d2418, 1.4);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+  const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  scene.environment = envRT.texture;
+  scene.environmentIntensity = 0.55;
+  pmrem.dispose();
+
+  /* ============================================================
+     LIGHTING — warm key from the amber brand, soft neutral fill
+     ============================================================ */
+  const ambient = new THREE.AmbientLight(0xffe0c0, 1.15);
   scene.add(ambient);
 
-  const key = new THREE.DirectionalLight(0xffb066, 3.4);
+  const key = new THREE.DirectionalLight(0xfff0d8, 4.2);
   key.position.set(-3.5, 6, 4);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
@@ -122,12 +135,13 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
   key.shadow.bias = -0.0012;
   scene.add(key);
 
-  const rim = new THREE.DirectionalLight(0xfe750a, 2.2);
+  const rim = new THREE.DirectionalLight(0xfe750a, 2.6);
   rim.position.set(4, 2.5, -3.5);
   scene.add(rim);
 
-  const fill = new THREE.DirectionalLight(0x8fa8c8, 0.55);
-  fill.position.set(3, 2, 5);
+  // Warm bounce from the table, not a cold blue — keeps the ceramic cream
+  const fill = new THREE.DirectionalLight(0xffc98a, 1.0);
+  fill.position.set(3.5, 1.5, 4.5);
   scene.add(fill);
 
   /* ============================================================
@@ -145,11 +159,14 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
 
   const cupMaterial = new THREE.MeshPhysicalMaterial({
     color: PALETTE.ceramic,
-    roughness: 0.32,
+    roughness: 0.18,
     metalness: 0.0,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.14,
-    sheen: 0.4,
+    // A glossy glaze is what makes a surface read as 3D — it carries the
+    // specular highlight that tells the eye where the form curves away.
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.04,
+    envMapIntensity: 1.4,
+    sheen: 0.5,
     sheenColor: new THREE.Color(0xffe9d0),
     side: THREE.DoubleSide,
   });
@@ -177,8 +194,23 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
   saucer.receiveShadow = true;
   cupGroup.add(saucer);
 
-  /* ===== Handle — a torus arc, rotated to sit on the side ===== */
-  const handleGeometry = new THREE.TorusGeometry(0.36, 0.075, 20, 64, Math.PI * 1.42);
+  /* ===== Handle — a tube along a C-curve =====
+     A partial Torus leaves open, chopped-off ends that read as broken.
+     A TubeGeometry along a closed-ish curve gives real rounded caps. */
+  const handleCurve = new THREE.CatmullRomCurve3(
+    [
+      new THREE.Vector3(0.72, 0.78, 0),
+      new THREE.Vector3(1.08, 0.72, 0),
+      new THREE.Vector3(1.24, 0.46, 0),
+      new THREE.Vector3(1.16, 0.2, 0),
+      new THREE.Vector3(0.88, 0.14, 0),
+      new THREE.Vector3(0.66, 0.2, 0),
+    ],
+    false,
+    'catmullrom',
+    0.4
+  );
+  const handleGeometry = new THREE.TubeGeometry(handleCurve, 72, 0.072, 14, false);
   const handle = new THREE.Mesh(
     handleGeometry,
     new THREE.MeshPhysicalMaterial({
@@ -188,8 +220,7 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
       clearcoatRoughness: 0.15,
     })
   );
-  handle.position.set(0.94, 0.6, 0);
-  handle.rotation.set(Math.PI / 2, 0, -0.35);
+  // The curve is already authored in cup-local space — no transform needed.
   handle.castShadow = true;
   cupGroup.add(handle);
 
@@ -249,38 +280,70 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
   const streamBottom = 0.74;
   const streamHeight = streamTop - streamBottom;
 
-  const streamGeometry = new THREE.CylinderGeometry(0.035, 0.075, streamHeight, 24, 32, true);
+  // The stream is thin and translucent — it should read as liquid, not a rod.
+  const streamRadiusTop = 0.02;
+  const streamRadiusBottom = 0.055;
+
+  /* ===== The pouring stream =====
+     A tube along a slightly curved path so the pour arcs like liquid,
+     not a straight rod. Radius tapers toward the cup. */
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.16, streamTop + 0.35, 0.05),
+    new THREE.Vector3(0.09, streamTop + 0.05, 0.03),
+    new THREE.Vector3(0.015, streamTop - 0.35, 0.01),
+    new THREE.Vector3(0.0, streamBottom + 0.02, 0.0),
+  ]);
+
+  const streamGeometry = new THREE.TubeGeometry(curve, 48, streamRadiusBottom, 12, false);
+  // Taper the tube by hand — TubeGeometry has a constant radius
+  {
+    const pos = streamGeometry.attributes.position;
+    const centers = curve.getSpacedPoints(48);
+    for (let i = 0; i < pos.count; i++) {
+      const t = Math.floor(i / 13) / 48;
+      const center = centers[Math.min(centers.length - 1, Math.floor(t * 48))];
+      const scale = THREE.MathUtils.lerp(streamRadiusTop, streamRadiusBottom, t * 1.15);
+      const dx = pos.getX(i) - center.x;
+      const dy = pos.getY(i) - center.y;
+      const dz = pos.getZ(i) - center.z;
+      const len = Math.hypot(dx, dy, dz) || 1;
+      pos.setXYZ(i, center.x + (dx / len) * scale, center.y + (dy / len) * scale, center.z + (dz / len) * scale);
+    }
+    streamGeometry.computeVertexNormals();
+  }
+
   const streamMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0x8a4a1e,
-    roughness: 0.15,
+    color: 0x9a5420,
+    roughness: 0.05,
     metalness: 0,
-    transmission: 0.25,
-    thickness: 0.4,
+    transmission: 0.8,
+    thickness: 0.12,
+    ior: 1.33,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.05,
-    emissive: new THREE.Color(0x3a1808),
-    emissiveIntensity: 0.35,
+    clearcoatRoughness: 0.02,
+    emissive: new THREE.Color(0xb35d1c),
+    emissiveIntensity: 0.7,
     side: THREE.DoubleSide,
     transparent: true,
-    opacity: 0.94,
+    opacity: 0.85,
   });
 
   const stream = new THREE.Mesh(streamGeometry, streamMaterial);
-  stream.position.set(0, streamBottom + streamHeight / 2, 0);
   streamGroup.add(stream);
 
-  /* ===== The source — a spout/kettle bottom just out of frame ===== */
-  const spoutGeometry = new THREE.CylinderGeometry(0.28, 0.14, 0.55, 32, 1, true);
+  /* ===== The source — a small dark spout, mostly out of frame ===== */
+  const spoutGeometry = new THREE.CylinderGeometry(0.2, 0.06, 0.34, 28, 1, true);
   const spout = new THREE.Mesh(
     spoutGeometry,
     new THREE.MeshPhysicalMaterial({
-      color: 0x2a2a2e,
-      roughness: 0.28,
-      metalness: 0.9,
+      color: 0x2b2018,
+      roughness: 0.35,
+      metalness: 0.8,
       side: THREE.DoubleSide,
     })
   );
-  spout.position.set(0, streamTop + 0.28, 0);
+  spout.position.set(0.16, streamTop + 0.42, 0.05);
+  spout.rotation.z = -0.12;
   streamGroup.add(spout);
 
   /* ============================================================
@@ -320,9 +383,10 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
     canvas.width = canvas.height = size;
     const ctx = canvas.getContext('2d')!;
     const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    gradient.addColorStop(0, 'rgba(255,255,255,0.9)');
-    gradient.addColorStop(0.4, 'rgba(255,255,255,0.35)');
-    gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    gradient.addColorStop(0, 'rgba(255,246,232,0.9)');
+    gradient.addColorStop(0.3, 'rgba(255,236,212,0.4)');
+    gradient.addColorStop(0.7, 'rgba(255,224,190,0.1)');
+    gradient.addColorStop(1, 'rgba(255,220,180,0)');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, size, size);
     const tex = new THREE.CanvasTexture(canvas);
@@ -330,7 +394,7 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
     return tex;
   })();
 
-  const steamCount = quality === 'low' ? 14 : quality === 'medium' ? 22 : 32;
+  const steamCount = quality === 'low' ? 10 : quality === 'medium' ? 16 : 22;
   const steamGroup = new THREE.Group();
   const steamParticles: Array<{
     sprite: THREE.Sprite;
@@ -347,25 +411,26 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
         transparent: true,
         opacity: 0,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        blending: THREE.NormalBlending,
       })
     );
 
-    const scale = 0.5 + Math.random() * 0.75;
-    sprite.scale.set(scale, scale, 1);
+    // Thin wisps rising from the surface, not smoke clouds
+    const scale = 0.12 + Math.random() * 0.22;
+    sprite.scale.set(scale, scale * 1.9, 1);
     sprite.position.set(
-      (Math.random() - 0.5) * 0.55,
-      1.0 + Math.random() * 0.4,
-      (Math.random() - 0.5) * 0.55
+      (Math.random() - 0.5) * 0.45,
+      1.05 + Math.random() * 0.2,
+      (Math.random() - 0.5) * 0.45
     );
 
     steamGroup.add(sprite);
     steamParticles.push({
       sprite,
-      speed: 0.22 + Math.random() * 0.22,
-      sway: 0.1 + Math.random() * 0.16,
+      speed: 0.26 + Math.random() * 0.24,
+      sway: 0.06 + Math.random() * 0.12,
       phase: Math.random() * Math.PI * 2,
-      baseY: 1.0,
+      baseY: 1.05,
     });
   }
 
@@ -416,19 +481,66 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
   let pointerY = 0;
   let targetRotation = 0;
   let currentRotation = 0;
+  let velocity = 0;
+
+  /* Two modes:
+     - hover: the cup follows the cursor across a generous arc
+     - drag:  the user spins it directly, with inertia on release */
+  let dragging = false;
+  let dragLastX = 0;
+  let dragStartRotation = 0;
+  let dragStartX = 0;
+  let dragVelocity = 0;
 
   const onPointerMove = (event: PointerEvent) => {
     const rect = canvas.getBoundingClientRect();
+
+    if (dragging) {
+      const dx = event.clientX - dragLastX;
+      dragLastX = event.clientX;
+      // ~0.012 rad per pixel — a full sweep across the stage is about half a turn
+      dragVelocity = dx * 0.012;
+      currentRotation += dragVelocity;
+      targetRotation = currentRotation;
+      pointerX = (event.clientX - rect.left) / rect.width - 0.5;
+      pointerY = (event.clientY - rect.top) / rect.height - 0.5;
+      return;
+    }
+
     pointerX = (event.clientX - rect.left) / rect.width - 0.5;
     pointerY = (event.clientY - rect.top) / rect.height - 0.5;
   };
 
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    dragging = true;
+    dragLastX = event.clientX;
+    dragStartX = event.clientX;
+    dragStartRotation = currentRotation;
+    dragVelocity = 0;
+    canvas.setPointerCapture?.(event.pointerId);
+    canvas.style.cursor = 'grabbing';
+  };
+
+  const onPointerUp = (event: PointerEvent) => {
+    if (!dragging) return;
+    dragging = false;
+    canvas.releasePointerCapture?.(event.pointerId);
+    canvas.style.cursor = 'grab';
+    // Hand the flick over to the inertia in the animation loop
+    velocity = dragVelocity * 12;
+  };
+
   const onPointerLeave = () => {
+    if (dragging) return;
     pointerX = 0;
     pointerY = 0;
   };
 
   canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerdown', onPointerDown);
+  canvas.addEventListener('pointerup', onPointerUp);
+  canvas.addEventListener('pointercancel', onPointerUp);
   canvas.addEventListener('pointerleave', onPointerLeave);
 
   /* ============================================================
@@ -444,12 +556,27 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
 
-    // Pull the camera back on narrow screens so the cup always fits
-    const isNarrow = width < 640;
-    camera.position.z = isNarrow ? 6.6 : 5.4;
-    camera.position.y = isNarrow ? 2.5 : 2.35;
-    camera.fov = isNarrow ? 40 : 34;
+    /* Frame the cup for the actual viewport shape.
+       On wide screens the stage is square-ish; on mobile it becomes 4:3,
+       and on very tall/narrow ones the pour needs more vertical room.
+       We pull the camera back and lower the target as the stage narrows. */
+    const aspect = width / height;
 
+    if (aspect < 0.9) {
+      // Tall & narrow — pull back a lot, look higher to keep the spout
+      camera.position.set(0, 2.6, 9.2);
+      camera.fov = 38;
+    } else if (aspect < 1.25) {
+      // 4:3 — the mobile stage
+      camera.position.set(0, 2.4, 7.6);
+      camera.fov = 35;
+    } else {
+      // Square or wide — desktop
+      camera.position.set(0, 2.15, 6.6);
+      camera.fov = 32;
+    }
+
+    camera.lookAt(0, 0.72, 0);
     camera.updateProjectionMatrix();
   };
 
@@ -516,13 +643,13 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
       p.sprite.position.y += p.speed * delta;
       p.sprite.position.x += Math.sin(elapsed * 0.6 + p.phase) * p.sway * delta;
 
-      const life = (p.sprite.position.y - p.baseY) / 2.2;
-      p.sprite.material.opacity = Math.max(0, Math.sin(life * Math.PI) * 0.28);
+      const life = (p.sprite.position.y - p.baseY) / 1.6;
+      p.sprite.material.opacity = Math.max(0, Math.sin(life * Math.PI) * 0.11);
 
-      if (p.sprite.position.y > p.baseY + 2.2) {
+      if (p.sprite.position.y > p.baseY + 1.6) {
         p.sprite.position.y = p.baseY;
-        p.sprite.position.x = (Math.random() - 0.5) * 0.55;
-        p.sprite.position.z = (Math.random() - 0.5) * 0.55;
+        p.sprite.position.x = (Math.random() - 0.5) * 0.45;
+        p.sprite.position.z = (Math.random() - 0.5) * 0.45;
       }
     }
   };
@@ -552,18 +679,30 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
     const delta = Math.min(clock.getDelta(), 0.05);
     elapsed += delta;
 
-    // Mouse-driven rotation, damped
-    targetRotation = pointerX * 0.5;
-    currentRotation += (targetRotation - currentRotation) * 0.045;
+    /* Rotation — hover-follow when idle, inertia when flicked.
+       The hover arc is generous (about ±55°) so the cup visibly turns
+       in depth instead of nudging sideways. */
+    if (!dragging) {
+      targetRotation = pointerX * 1.9;
+      currentRotation += (targetRotation - currentRotation) * 0.06;
+      velocity *= 0.94;
+    } else {
+      // Keep the spin alive during a drag
+      velocity *= 0.9;
+    }
+    currentRotation += velocity * delta;
+
     cupGroup.rotation.y = currentRotation;
-    cupGroup.rotation.x = -pointerY * 0.12;
+    cupGroup.rotation.x = -pointerY * 0.22;
+    // A touch of tilt sells the volume
+    cupGroup.rotation.z = Math.sin(elapsed * 0.55) * 0.012;
 
     // The whole scene breathes slightly
     cupGroup.position.y = Math.sin(elapsed * 0.7) * 0.012;
 
     // Stream wobble — the pour is alive, not rigid
-    stream.rotation.z = Math.sin(elapsed * 2.4) * 0.025;
-    stream.position.x = Math.sin(elapsed * 1.6) * 0.012;
+    stream.rotation.z = Math.sin(elapsed * 2.4) * 0.02;
+    stream.position.x = Math.sin(elapsed * 1.6) * 0.008;
 
     // Spawn splash droplets at the impact point
     splashTimer -= delta;
@@ -606,6 +745,9 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
     document.removeEventListener('visibilitychange', onVisibilityChange);
     canvas.removeEventListener('pointermove', onPointerMove);
     canvas.removeEventListener('pointerleave', onPointerLeave);
+    canvas.removeEventListener('pointerdown', onPointerDown);
+    canvas.removeEventListener('pointerup', onPointerUp);
+    canvas.removeEventListener('pointercancel', onPointerUp);
 
     scene.traverse((object) => {
       const mesh = object as THREE.Mesh;
@@ -617,6 +759,7 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
 
     steamTexture.dispose();
     renderer.dispose();
+    envRT.dispose();
   };
 
   return { destroy, renderer, scene, camera };
