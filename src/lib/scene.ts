@@ -13,6 +13,8 @@ export interface SceneOptions {
   canvas: HTMLCanvasElement;
   /** Reduce visual load on low-power devices */
   quality?: 'high' | 'medium' | 'low';
+  /** Honor prefers-reduced-motion: no auto-rotate, no sway */
+  reducedMotion?: boolean;
 }
 
 const PALETTE = {
@@ -84,7 +86,7 @@ function buildSaucerProfile() {
   return pts.map(([x, y]) => new THREE.Vector2(x, y));
 }
 
-export function createScene({ canvas, quality = 'high' }: SceneOptions) {
+export function createScene({ canvas, quality = 'high', reducedMotion = false }: SceneOptions) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: quality === 'high',
@@ -281,8 +283,9 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
   const streamHeight = streamTop - streamBottom;
 
   // The stream is thin and translucent — it should read as liquid, not a rod.
-  const streamRadiusTop = 0.02;
-  const streamRadiusBottom = 0.055;
+  // Thickened (Dec 2026) so the pour reads as a real ribbon of coffee.
+  const streamRadiusTop = 0.035;
+  const streamRadiusBottom = 0.08;
 
   /* ===== The pouring stream =====
      A tube along a slightly curved path so the pour arcs like liquid,
@@ -349,6 +352,10 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
   /* ============================================================
      SPLASH PARTICLES
      Small droplets that fly up and fall back when the stream lands.
+     A mix: part of the splash stays near the impact point (so the
+     pour still reads), and part is thrown OUTWARD from near the rim —
+     those droplets clear the cup wall (radius ~0.96) and fall to the
+     saucer / table instead of bouncing on the liquid.
      ============================================================ */
   const splashCount = quality === 'low' ? 60 : quality === 'medium' ? 110 : 170;
   const splashPositions = new Float32Array(splashCount * 3);
@@ -362,7 +369,7 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
 
   const splashMaterial = new THREE.PointsMaterial({
     color: 0x9a5a26,
-    size: 0.045,
+    size: 0.06,
     transparent: true,
     opacity: 0.9,
     depthWrite: false,
@@ -463,6 +470,69 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
   cupGroup.add(grounds);
 
   /* ============================================================
+     FALLING BEANS — whole coffee beans tumbling down around the cup
+     Flattened spheres, dark roast brown, spinning as they fall in a
+     loop. Added to the scene (NOT cupGroup) so they don't spin along
+     when the cup is dragged. The static grounds on the saucer stay.
+     ============================================================ */
+  const beanCount = quality === 'low' ? 6 : quality === 'medium' ? 10 : 14;
+  const beanGeometry = new THREE.SphereGeometry(0.09, 12, 10);
+  const beanMaterial = new THREE.MeshStandardMaterial({
+    color: 0x3d2211,
+    roughness: 0.55,
+    metalness: 0,
+  });
+
+  interface FallingBean {
+    mesh: THREE.Mesh;
+    fallSpeed: number;
+    spinX: number;
+    spinZ: number;
+  }
+
+  const resetBean = (bean: FallingBean, initial: boolean) => {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = 1.2 + Math.random() * 1.0;
+    bean.mesh.position.set(
+      Math.cos(angle) * radius,
+      // Spread the initial heights so the loop doesn't start in a line
+      initial ? 0.2 + Math.random() * 3.8 : 3.4 + Math.random() * 0.8,
+      Math.sin(angle) * radius
+    );
+    bean.mesh.rotation.set(
+      Math.random() * Math.PI,
+      Math.random() * Math.PI,
+      Math.random() * Math.PI
+    );
+    bean.fallSpeed = 0.7 + Math.random() * 0.6;
+    bean.spinX = (Math.random() - 0.5) * 4;
+    bean.spinZ = (Math.random() - 0.5) * 4;
+  };
+
+  const fallingBeans: FallingBean[] = [];
+  for (let i = 0; i < beanCount; i++) {
+    const mesh = new THREE.Mesh(beanGeometry, beanMaterial);
+    // Squashed sphere reads as a coffee bean
+    mesh.scale.set(1, 0.55, 0.7);
+    mesh.castShadow = true;
+    scene.add(mesh);
+    const bean: FallingBean = { mesh, fallSpeed: 0, spinX: 0, spinZ: 0 };
+    resetBean(bean, true);
+    fallingBeans.push(bean);
+  }
+
+  const updateBeans = (delta: number) => {
+    for (const bean of fallingBeans) {
+      bean.mesh.position.y -= bean.fallSpeed * delta;
+      bean.mesh.rotation.x += bean.spinX * delta;
+      bean.mesh.rotation.z += bean.spinZ * delta;
+      if (bean.mesh.position.y <= 0.05) {
+        resetBean(bean, false);
+      }
+    }
+  };
+
+  /* ============================================================
      GROUND — an invisible shadow catcher plane
      ============================================================ */
   const ground = new THREE.Mesh(
@@ -482,6 +552,9 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
   let targetRotation = 0;
   let currentRotation = 0;
   let velocity = 0;
+  // Last time the pointer moved / pressed — the cup auto-rotates only
+  // after ~2.5s without any pointer activity.
+  let lastPointerAt = performance.now();
 
   /* Two modes:
      - hover: the cup follows the cursor across a generous arc
@@ -493,6 +566,7 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
   let dragVelocity = 0;
 
   const onPointerMove = (event: PointerEvent) => {
+    lastPointerAt = performance.now();
     const rect = canvas.getBoundingClientRect();
 
     if (dragging) {
@@ -513,6 +587,7 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
 
   const onPointerDown = (event: PointerEvent) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    lastPointerAt = performance.now();
     dragging = true;
     dragLastX = event.clientX;
     dragStartX = event.clientX;
@@ -599,21 +674,44 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
     for (let n = 0; n < count; n++) {
       const index = Math.floor(Math.random() * splashCount);
       const angle = Math.random() * Math.PI * 2;
-      const speed = 0.9 + Math.random() * 1.5;
+      // ~55% of droplets are thrown outward from near the rim; the rest
+      // stay at the impact point so the pour keeps reading.
+      const outward = Math.random() < 0.55;
 
-      splashPositions[index * 3] = Math.cos(angle) * 0.08;
-      splashPositions[index * 3 + 1] = 0;
-      splashPositions[index * 3 + 2] = Math.sin(angle) * 0.08;
+      if (outward) {
+        const r0 = 0.6 + Math.random() * 0.25;
+        const speed = 1.4 + Math.random() * 1.2;
+        splashPositions[index * 3] = Math.cos(angle) * r0;
+        splashPositions[index * 3 + 1] = 0;
+        splashPositions[index * 3 + 2] = Math.sin(angle) * r0;
 
-      splashVelocities[index * 3] = Math.cos(angle) * speed * 0.55;
-      splashVelocities[index * 3 + 1] = 1.3 + Math.random() * 1.4;
-      splashVelocities[index * 3 + 2] = Math.sin(angle) * speed * 0.55;
+        splashVelocities[index * 3] = Math.cos(angle) * speed;
+        splashVelocities[index * 3 + 1] = 1.2 + Math.random() * 1.3;
+        splashVelocities[index * 3 + 2] = Math.sin(angle) * speed;
 
-      splashLife[index] = 1;
+        // Outward droplets live longer — they have further to fall
+        splashLife[index] = 1.6;
+      } else {
+        const speed = 0.9 + Math.random() * 1.5;
+        splashPositions[index * 3] = Math.cos(angle) * 0.08;
+        splashPositions[index * 3 + 1] = 0;
+        splashPositions[index * 3 + 2] = Math.sin(angle) * 0.08;
+
+        splashVelocities[index * 3] = Math.cos(angle) * speed * 0.55;
+        splashVelocities[index * 3 + 1] = 1.3 + Math.random() * 1.4;
+        splashVelocities[index * 3 + 2] = Math.sin(angle) * speed * 0.55;
+
+        splashLife[index] = 1;
+      }
     }
   };
 
   const updateSplash = (delta: number) => {
+    // Cup rim radius (~0.96) and saucer/table level in splash-local
+    // coords (the splash Points sit at y=0.74 inside cupGroup).
+    const CUP_RADIUS = 0.96;
+    const TABLE_Y = -0.72;
+
     for (let i = 0; i < splashCount; i++) {
       if (splashLife[i] <= 0) continue;
 
@@ -625,10 +723,17 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
       splashPositions[i3 + 1] += splashVelocities[i3 + 1] * delta;
       splashPositions[i3 + 2] += splashVelocities[i3 + 2] * delta;
 
-      // Bounce off the liquid surface
-      if (splashPositions[i3 + 1] < 0 && splashVelocities[i3 + 1] < 0) {
-        splashPositions[i3 + 1] = 0;
+      const r = Math.hypot(splashPositions[i3], splashPositions[i3 + 2]);
+      // Outside the cup wall the floor is the saucer/table, not the
+      // liquid surface — droplets that clear the rim fall out and die
+      // there (one small bounce at most).
+      const floorY = r > CUP_RADIUS ? TABLE_Y : 0;
+      if (splashPositions[i3 + 1] < floorY && splashVelocities[i3 + 1] < 0) {
+        splashPositions[i3 + 1] = floorY;
         splashVelocities[i3 + 1] *= -0.32;
+        if (floorY === TABLE_Y && Math.abs(splashVelocities[i3 + 1]) < 0.6) {
+          splashLife[i] = 0;
+        }
       }
 
       if (splashLife[i] <= 0) {
@@ -679,12 +784,21 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
     const delta = Math.min(clock.getDelta(), 0.05);
     elapsed += delta;
 
-    /* Rotation — hover-follow when idle, inertia when flicked.
-       The hover arc is generous (about ±55°) so the cup visibly turns
-       in depth instead of nudging sideways. */
+    /* Rotation — hover-follow when the pointer is active, inertia when
+       flicked, and a slow automatic turntable (~0.12 rad/s) when idle
+       for ~2.5s. The hover arc is generous (about ±55°) so the cup
+       visibly turns in depth instead of nudging sideways. */
+    const idleMs = performance.now() - lastPointerAt;
+    const autoRotate = !reducedMotion && !dragging && idleMs > 2500;
     if (!dragging) {
-      targetRotation = pointerX * 1.9;
-      currentRotation += (targetRotation - currentRotation) * 0.06;
+      if (autoRotate) {
+        // Turntable: keep the hover lerp from fighting the spin
+        currentRotation += 0.12 * delta;
+        targetRotation = currentRotation;
+      } else {
+        targetRotation = pointerX * 1.9;
+        currentRotation += (targetRotation - currentRotation) * 0.06;
+      }
       velocity *= 0.94;
     } else {
       // Keep the spin alive during a drag
@@ -694,11 +808,11 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
 
     cupGroup.rotation.y = currentRotation;
     cupGroup.rotation.x = -pointerY * 0.22;
-    // A touch of tilt sells the volume
-    cupGroup.rotation.z = Math.sin(elapsed * 0.55) * 0.012;
+    // A touch of tilt sells the volume — a bit more present now
+    cupGroup.rotation.z = reducedMotion ? 0 : Math.sin(elapsed * 0.55) * 0.02;
 
     // The whole scene breathes slightly
-    cupGroup.position.y = Math.sin(elapsed * 0.7) * 0.012;
+    cupGroup.position.y = reducedMotion ? 0 : Math.sin(elapsed * 0.7) * 0.02;
 
     // Stream wobble — the pour is alive, not rigid
     stream.rotation.z = Math.sin(elapsed * 2.4) * 0.02;
@@ -714,6 +828,7 @@ export function createScene({ canvas, quality = 'high' }: SceneOptions) {
     updateSplash(delta);
     updateSteam(delta);
     updateRipple(delta);
+    updateBeans(delta);
 
     renderer.render(scene, camera);
   };
